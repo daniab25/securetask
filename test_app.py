@@ -1,6 +1,11 @@
 import sqlite3
 
-from app import app
+from app import app, limiter
+
+# The other tests log in many times and post without tokens,
+# so these two defences are switched on only inside their own tests.
+app.config["WTF_CSRF_ENABLED"] = False
+limiter.enabled = False
 
 client = app.test_client()
 
@@ -109,3 +114,22 @@ def test_admin_can_open_admin_page():
     admin = login("admin", "admin-red-mountain-2026")
     r = admin.get("/admin")
     assert r.status_code == 200
+
+
+def test_too_many_logins_are_blocked():
+    limiter.enabled = True
+    limiter.reset()
+    c = app.test_client()
+    for i in range(5):
+        c.post("/login", data={"username": "ali", "password": "wrong"})
+    r = c.post("/login", data={"username": "ali", "password": "wrong"})
+    limiter.enabled = False
+    assert r.status_code == 429
+
+
+def test_forged_request_without_csrf_token_is_rejected():
+    sara = login("sara", "sara-green-tiger-2026")
+    app.config["WTF_CSRF_ENABLED"] = True
+    r = sara.post("/add", data={"description": "Hacked by CSRF"})
+    app.config["WTF_CSRF_ENABLED"] = False
+    assert r.status_code == 400
