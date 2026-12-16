@@ -7,6 +7,9 @@ from flask import Flask, render_template, request, session, redirect, abort
 from dotenv import load_dotenv
 from werkzeug.security import check_password_hash
 from cryptography.fernet import Fernet
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
@@ -17,8 +20,18 @@ app.logger.setLevel(logging.INFO)
 
 box = Fernet(os.environ.get("DATA_KEY"))
 
-# Defence switch for the demo: ON unless .env says RBAC_ON=false
+# Defence switches for the demo: all ON unless .env says false
 RBAC_ON = os.environ.get("RBAC_ON", "true") == "true"
+app.config["RATELIMIT_ENABLED"] = os.environ.get("RATE_LIMIT_ON", "true") == "true"
+app.config["WTF_CSRF_ENABLED"] = os.environ.get("CSRF_ON", "true") == "true"
+
+limiter = Limiter(get_remote_address, app=app, storage_uri="memory://")
+csrf = CSRFProtect(app)
+
+
+@app.errorhandler(400)
+def bad_request(e):
+    return render_template("error.html", code=400, message="Bad request."), 400
 
 
 @app.errorhandler(403)
@@ -29,6 +42,11 @@ def forbidden(e):
 @app.errorhandler(404)
 def not_found(e):
     return render_template("error.html", code=404, message="Page not found."), 404
+
+
+@app.errorhandler(429)
+def too_many(e):
+    return render_template("error.html", code=429, message="Too many attempts. Wait a minute."), 429
 
 
 @app.errorhandler(500)
@@ -42,6 +60,7 @@ def home():
 
 
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     message = None
 

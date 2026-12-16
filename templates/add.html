@@ -4,6 +4,7 @@
 <body>
     <h1>Add a Task</h1>
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Task:</label><br>
         <input type="text" name="description"><br><br>
         <button type="submit">Add</button>
