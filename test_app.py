@@ -97,3 +97,15 @@ def test_task_is_encrypted_in_database():
     db.close()
 
     assert "Sara private plan" not in row[0]
+
+
+def test_normal_user_cannot_open_admin_page():
+    sara = login("sara", "sara-green-tiger-2026")
+    r = sara.get("/admin")
+    assert r.status_code == 403
+
+
+def test_admin_can_open_admin_page():
+    admin = login("admin", "admin-red-mountain-2026")
+    r = admin.get("/admin")
+    assert r.status_code == 200

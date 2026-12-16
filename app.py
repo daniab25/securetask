@@ -17,6 +17,9 @@ app.logger.setLevel(logging.INFO)
 
 box = Fernet(os.environ.get("DATA_KEY"))
 
+# Defence switch for the demo: ON unless .env says RBAC_ON=false
+RBAC_ON = os.environ.get("RBAC_ON", "true") == "true"
+
 
 @app.errorhandler(403)
 def forbidden(e):
@@ -150,6 +153,22 @@ def delete(task_id):
         abort(403)
 
     return redirect("/tasks")
+
+
+@app.route("/admin")
+def admin():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    if RBAC_ON and session.get("role") != "admin":
+        app.logger.warning("DENIED: user %s tried to open the admin page", session["user_id"])
+        abort(403)
+
+    db = sqlite3.connect("securetask.db")
+    users = db.execute("SELECT username, role FROM users").fetchall()
+    db.close()
+
+    return render_template("admin.html", users=users)
 
 
 if __name__ == "__main__":
