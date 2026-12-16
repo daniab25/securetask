@@ -11,5 +11,9 @@ users = [
     ("admin", generate_password_hash("admin-red-mountain-2026"), "admin"),
 ]
 db.executemany("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)", users)
+
+db.execute("DROP TABLE IF EXISTS tasks")
+db.execute("CREATE TABLE tasks (id INTEGER PRIMARY KEY, user_id INTEGER, description TEXT, done INTEGER DEFAULT 0)")
+
 db.commit()
 print("securetask.db is ready.")

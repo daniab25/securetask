@@ -47,7 +47,7 @@ def login():
             session["user_id"] = row[0]
             session["role"] = row[2]
             app.logger.info("Login successful")
-            return redirect("/")
+            return redirect("/tasks")
 
         app.logger.warning("Login failed")
         message = "Wrong username or password."
@@ -59,6 +59,39 @@ def login():
 def logout():
     session.clear()
     return redirect("/")
+
+
+@app.route("/tasks")
+def tasks():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    db = sqlite3.connect("securetask.db")
+    sql = "SELECT id, description, done FROM tasks WHERE user_id = ?"
+    rows = db.execute(sql, [session["user_id"]]).fetchall()
+    db.close()
+
+    return render_template("tasks.html", tasks=rows)
+
+
+@app.route("/add", methods=["GET", "POST"])
+def add():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    if request.method == "POST":
+        description = request.form.get("description", "")
+
+        db = sqlite3.connect("securetask.db")
+        sql = "INSERT INTO tasks (user_id, description) VALUES (?, ?)"
+        db.execute(sql, [session["user_id"], description])
+        db.commit()
+        db.close()
+
+        app.logger.info("Task added")
+        return redirect("/tasks")
+
+    return render_template("add.html")
 
 
 if __name__ == "__main__":
