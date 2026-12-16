@@ -5,7 +5,19 @@
     <h1>My Tasks</h1>
     <ul>
     {% for t in tasks %}
-        <li>{{ t[1] }} {% if t[2] %}(done){% endif %}</li>
+        <li>
+            {{ t[1] }}
+            {% if t[2] %}
+                (done)
+            {% else %}
+                <form method="POST" action="/complete/{{ t[0] }}">
+                    <button type="submit">Complete</button>
+                </form>
+            {% endif %}
+            <form method="POST" action="/delete/{{ t[0] }}">
+                <button type="submit">Delete</button>
+            </form>
+        </li>
     {% endfor %}
     </ul>
     <a href="/add">Add a task</a> | <a href="/logout">Logout</a>

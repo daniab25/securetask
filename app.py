@@ -2,7 +2,7 @@ import os
 import logging
 import sqlite3
 
-from flask import Flask, render_template, request, session, redirect
+from flask import Flask, render_template, request, session, redirect, abort
 from dotenv import load_dotenv
 from werkzeug.security import check_password_hash
 
@@ -12,6 +12,11 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.logger.setLevel(logging.INFO)
+
+
+@app.errorhandler(403)
+def forbidden(e):
+    return render_template("error.html", code=403, message="You are not allowed to do that."), 403
 
 
 @app.errorhandler(404)
@@ -92,6 +97,42 @@ def add():
         return redirect("/tasks")
 
     return render_template("add.html")
+
+
+@app.route("/complete/<int:task_id>", methods=["POST"])
+def complete(task_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    db = sqlite3.connect("securetask.db")
+    sql = "UPDATE tasks SET done = 1 WHERE id = ? AND user_id = ?"
+    changed = db.execute(sql, [task_id, session["user_id"]]).rowcount
+    db.commit()
+    db.close()
+
+    if changed == 0:
+        app.logger.warning("DENIED: user %s tried to complete task %s", session["user_id"], task_id)
+        abort(403)
+
+    return redirect("/tasks")
+
+
+@app.route("/delete/<int:task_id>", methods=["POST"])
+def delete(task_id):
+    if "user_id" not in session:
+        return redirect("/login")
+
+    db = sqlite3.connect("securetask.db")
+    sql = "DELETE FROM tasks WHERE id = ? AND user_id = ?"
+    changed = db.execute(sql, [task_id, session["user_id"]]).rowcount
+    db.commit()
+    db.close()
+
+    if changed == 0:
+        app.logger.warning("DENIED: user %s tried to delete task %s", session["user_id"], task_id)
+        abort(403)
+
+    return redirect("/tasks")
 
 
 if __name__ == "__main__":
