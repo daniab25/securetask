@@ -1,6 +1,7 @@
 import os
 import logging
 import sqlite3
+import re
 
 from flask import Flask, render_template, request, session, redirect, abort
 from dotenv import load_dotenv
@@ -41,6 +42,9 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
+
+        if not re.fullmatch(r"[a-z]{3,20}", username):
+            return "Username: 3 to 20 lowercase letters only.", 400
 
         db = sqlite3.connect("securetask.db")
         sql = "SELECT id, password_hash, role FROM users WHERE username = ?"
@@ -86,6 +90,9 @@ def add():
 
     if request.method == "POST":
         description = request.form.get("description", "")
+
+        if not re.fullmatch(r"[A-Za-z0-9 .,!?'-]{1,100}", description):
+            return "Task: 1 to 100 letters, numbers, spaces or . , ! ? ' - only.", 400
 
         db = sqlite3.connect("securetask.db")
         sql = "INSERT INTO tasks (user_id, description) VALUES (?, ?)"

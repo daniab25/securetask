@@ -69,3 +69,20 @@ def test_other_user_cannot_delete_my_task():
     ali = login("ali", "ali-blue-river-2026")
     r = ali.post("/delete/" + str(task_id_of("Sara task to keep")))
     assert r.status_code == 403
+
+
+def test_bad_username_is_rejected():
+    r = client.post("/login", data={"username": "sara' --", "password": "x"})
+    assert r.status_code == 400
+
+
+def test_bad_task_is_rejected():
+    sara = login("sara", "sara-green-tiger-2026")
+    r = sara.post("/add", data={"description": "<script>alert(1)</script>"})
+    assert r.status_code == 400
+
+
+def test_too_long_task_is_rejected():
+    sara = login("sara", "sara-green-tiger-2026")
+    r = sara.post("/add", data={"description": "a" * 101})
+    assert r.status_code == 400
