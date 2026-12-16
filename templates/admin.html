@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin</title></head>
+<body>
+    <h1>Admin Page</h1>
+    <p>All users:</p>
+    <ul>
+    {% for u in users %}
+        <li>{{ u[0] }} ({{ u[1] }})</li>
+    {% endfor %}
+    </ul>
+    <a href="/tasks">Back to my tasks</a>
+</body>
+</html>
