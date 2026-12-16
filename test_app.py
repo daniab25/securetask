@@ -1,6 +1,21 @@
+import sqlite3
+
 from app import app
 
 client = app.test_client()
+
+
+def login(username, password):
+    c = app.test_client()
+    c.post("/login", data={"username": username, "password": password})
+    return c
+
+
+def task_id_of(description):
+    db = sqlite3.connect("securetask.db")
+    row = db.execute("SELECT id FROM tasks WHERE description = ?", [description]).fetchone()
+    db.close()
+    return row[0]
 
 
 def test_home_page_works():
@@ -32,11 +47,25 @@ def test_tasks_page_needs_login():
 
 
 def test_user_sees_only_own_tasks():
-    sara = app.test_client()
-    sara.post("/login", data={"username": "sara", "password": "sara-green-tiger-2026"})
+    sara = login("sara", "sara-green-tiger-2026")
     sara.post("/add", data={"description": "Sara secret task"})
     assert b"Sara secret task" in sara.get("/tasks").data
 
-    ali = app.test_client()
-    ali.post("/login", data={"username": "ali", "password": "ali-blue-river-2026"})
+    ali = login("ali", "ali-blue-river-2026")
     assert b"Sara secret task" not in ali.get("/tasks").data
+
+
+def test_owner_can_complete_own_task():
+    sara = login("sara", "sara-green-tiger-2026")
+    sara.post("/add", data={"description": "Sara task to finish"})
+    r = sara.post("/complete/" + str(task_id_of("Sara task to finish")))
+    assert r.status_code == 302
+
+
+def test_other_user_cannot_delete_my_task():
+    sara = login("sara", "sara-green-tiger-2026")
+    sara.post("/add", data={"description": "Sara task to keep"})
+
+    ali = login("ali", "ali-blue-river-2026")
+    r = ali.post("/delete/" + str(task_id_of("Sara task to keep")))
+    assert r.status_code == 403
