@@ -11,9 +11,9 @@ def login(username, password):
     return c
 
 
-def task_id_of(description):
+def last_task_id():
     db = sqlite3.connect("securetask.db")
-    row = db.execute("SELECT id FROM tasks WHERE description = ?", [description]).fetchone()
+    row = db.execute("SELECT id FROM tasks ORDER BY id DESC LIMIT 1").fetchone()
     db.close()
     return row[0]
 
@@ -58,7 +58,7 @@ def test_user_sees_only_own_tasks():
 def test_owner_can_complete_own_task():
     sara = login("sara", "sara-green-tiger-2026")
     sara.post("/add", data={"description": "Sara task to finish"})
-    r = sara.post("/complete/" + str(task_id_of("Sara task to finish")))
+    r = sara.post("/complete/" + str(last_task_id()))
     assert r.status_code == 302
 
 
@@ -67,7 +67,7 @@ def test_other_user_cannot_delete_my_task():
     sara.post("/add", data={"description": "Sara task to keep"})
 
     ali = login("ali", "ali-blue-river-2026")
-    r = ali.post("/delete/" + str(task_id_of("Sara task to keep")))
+    r = ali.post("/delete/" + str(last_task_id()))
     assert r.status_code == 403
 
 
@@ -86,3 +86,14 @@ def test_too_long_task_is_rejected():
     sara = login("sara", "sara-green-tiger-2026")
     r = sara.post("/add", data={"description": "a" * 101})
     assert r.status_code == 400
+
+
+def test_task_is_encrypted_in_database():
+    sara = login("sara", "sara-green-tiger-2026")
+    sara.post("/add", data={"description": "Sara private plan"})
+
+    db = sqlite3.connect("securetask.db")
+    row = db.execute("SELECT description FROM tasks ORDER BY id DESC LIMIT 1").fetchone()
+    db.close()
+
+    assert "Sara private plan" not in row[0]
