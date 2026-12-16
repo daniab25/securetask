@@ -6,6 +6,7 @@ import re
 from flask import Flask, render_template, request, session, redirect, abort
 from dotenv import load_dotenv
 from werkzeug.security import check_password_hash
+from cryptography.fernet import Fernet
 
 load_dotenv()
 
@@ -13,6 +14,8 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.logger.setLevel(logging.INFO)
+
+box = Fernet(os.environ.get("DATA_KEY"))
 
 
 @app.errorhandler(403)
@@ -80,7 +83,12 @@ def tasks():
     rows = db.execute(sql, [session["user_id"]]).fetchall()
     db.close()
 
-    return render_template("tasks.html", tasks=rows)
+    my_tasks = []
+    for task_id, token, done in rows:
+        description = box.decrypt(token.encode()).decode()
+        my_tasks.append((task_id, description, done))
+
+    return render_template("tasks.html", tasks=my_tasks)
 
 
 @app.route("/add", methods=["GET", "POST"])
@@ -94,9 +102,11 @@ def add():
         if not re.fullmatch(r"[A-Za-z0-9 .,!?'-]{1,100}", description):
             return "Task: 1 to 100 letters, numbers, spaces or . , ! ? ' - only.", 400
 
+        token = box.encrypt(description.encode()).decode()
+
         db = sqlite3.connect("securetask.db")
         sql = "INSERT INTO tasks (user_id, description) VALUES (?, ?)"
-        db.execute(sql, [session["user_id"], description])
+        db.execute(sql, [session["user_id"], token])
         db.commit()
         db.close()
 
