@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>My Tasks</title></head>
+<body>
+    <h1>My Tasks</h1>
+    <ul>
+    {% for t in tasks %}
+        <li>{{ t[1] }} {% if t[2] %}(done){% endif %}</li>
+    {% endfor %}
+    </ul>
+    <a href="/add">Add a task</a> | <a href="/logout">Logout</a>
+</body>
+</html>
