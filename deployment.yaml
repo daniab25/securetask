@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: securetask
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: securetask
+  template:
+    metadata:
+      labels:
+        app: securetask
+    spec:
+      containers:
+      - name: securetask
+        image: myapp:v1
+        ports:
+        - containerPort: 5000
+        envFrom:
+        - secretRef:
+            name: securetask-secrets
